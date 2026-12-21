@@ -129,43 +129,65 @@ return<div style={{display:"flex",flexDirection:"column",gap:14}}>
 <div className="flex items-center gap-1" style={{marginBottom:12,fontSize:12}}>{breadcrumb.length>1&&breadcrumb.map((b,i)=><span key={i} className="flex items-center gap-1">{i>0&&<span style={{color:TEXT3,margin:"0 2px"}}>›</span>}{b.action?<button onClick={b.action} style={{background:"none",border:"none",color:GOLD,cursor:"pointer",fontSize:12,fontWeight:500,padding:0,textDecoration:"underline"}}>{b.label}</button>:<span style={{color:TEXT1,fontWeight:500}}>{b.label}</span>}</span>)}</div>
 
 {(()=>{
+// Leitura por campanha no formato funil (referências: Meta Ads Manager, Triple Whale, Northbeam e o roteiro "Ads" da skill dashboard-design):
+// cada campanha é um cartão; da esquerda para a direita: investido → leads → MQL → qualificados → reuniões → vendas,
+// cada etapa com a quantidade, o custo por unidade e a barra da % dos leads que chegou até ali.
 const R=v=>v==null||!isFinite(v)?"—":"R$ "+Math.round(v).toLocaleString("pt-BR");
-const nivel={campanha:"Campanha",conjunto:"Conjunto",criativo:"Anúncio"}[currentLevel];
+const N=v=>Math.round(v||0).toLocaleString("pt-BR");
+const nivel={campanha:"campanha",conjunto:"conjunto",criativo:"anúncio"}[currentLevel];
+const plural={campanha:"campanhas",conjunto:"conjuntos",criativo:"anúncios"}[currentLevel];
 const com=ad.filter(r=>r.spend>0),sem=ad.filter(r=>!(r.spend>0));
-const tot=ad.reduce((t,r)=>{for(const k of ["spend","leads","mql","qualificados","agendados","vendas","cash"])t[k]+=r[k]||0;return t;},{name:"Total",spend:0,leads:0,mql:0,qualificados:0,agendados:0,vendas:0,cash:0});
-const porVenda=com.filter(r=>r.vendas>0).sort((a,b)=>a.spend/a.vendas-b.spend/b.vendas)[0];
-const maisQual=[...com].sort((a,b)=>b.qualificados-a.qualificados)[0];
-const resumo=[`${com.length} ${com.length===1?nivel.toLowerCase():nivel.toLowerCase()+(nivel==="Anúncio"?"s":"s")} com investimento no período`,porVenda?`menor custo por venda: ${porVenda.name} (${R(porVenda.spend/porVenda.vendas)})`:"nenhuma venda registrada no CRM",maisQual&&maisQual.qualificados>0?`mais qualificados: ${maisQual.name} (${maisQual.qualificados})`:null].filter(Boolean).join(" · ");
-const COLS=[{key:"name",label:nivel,left:true},{key:"spend",label:"Investido"},{key:"leads",label:"Leads"},{key:"mql",label:"MQL"},{key:"qualificados",label:"Qualificados"},{key:"agendados",label:"Reuniões"},{key:"vendas",label:"Vendas"},{key:"cash",label:"Faturado"}];
-const canDrill=!drillAdset;
-const sub={display:"block",fontSize:11.5,fontWeight:400,color:TEXT3,marginTop:2};
-const num={padding:"10px 12px",textAlign:"right",fontVariantNumeric:"tabular-nums",whiteSpace:"nowrap",color:TEXT1,fontSize:13};
-const cel=(v,s)=><>{v}{s!=null&&<span style={sub}>{s}</span>}</>;
-const linha=(r,i,total)=>{const ret=r.spend>0?r.cash/r.spend:null;
-return<tr key={(total?"t":"")+r.name+i} onClick={!total&&canDrill?()=>handleRowClick(r.name):undefined} tabIndex={!total&&canDrill?0:undefined} onKeyDown={e=>{if(!total&&canDrill&&e.key==="Enter")handleRowClick(r.name);}} className={!total&&canDrill?"lin-camp":""} style={{borderTop:`1px solid ${total?BORDER2:BORDER}`,cursor:!total&&canDrill?"pointer":"default",fontWeight:total?600:400}}>
-<td style={{padding:"10px 12px",color:TEXT1,fontSize:13,fontWeight:total?600:500,maxWidth:300}} title={r.name}><span style={{display:"block",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.name==="—"?<span style={{color:TEXT3}}>Sem campanha (lead sem UTM)</span>:/\{\{.*\}\}/.test(r.name)?<>{r.name} <span style={{color:"#D93025",fontSize:11.5,fontWeight:400}}>UTM com erro no anúncio</span></>:r.name}</span></td>
-<td style={num}>{r.spend>0?R(r.spend):"—"}</td>
-<td style={num}>{cel(r.leads||0,r.spend>0&&r.leads>0?R(r.spend/r.leads)+" cada":null)}</td>
-<td style={num}>{cel(r.mql||0,r.leads>0?pct(r.mql,r.leads)+"% dos leads":null)}</td>
-<td style={num}>{cel(r.qualificados||0,r.leads>0?pct(r.qualificados,r.leads)+"% dos leads":null)}</td>
-<td style={num}>{cel(r.agendados||0,r.spend>0&&r.agendados>0?R(r.spend/r.agendados)+" cada":null)}</td>
-<td style={num}>{cel(r.vendas||0,r.spend>0&&r.vendas>0?R(r.spend/r.vendas)+" cada":null)}</td>
-<td style={num}>{cel(r.cash>0?R(r.cash):"—",ret!=null?<span style={{color:ret<1?"var(--red, #D93025)":TEXT3}}>{"retorno "+ret.toFixed(1).replace(".",",")+"x"}</span>:null)}</td>
-</tr>;};
-const grupo=(t,n)=><tr key={t}><td colSpan={COLS.length} style={{padding:"18px 12px 6px",fontSize:12,fontWeight:600,color:TEXT2}}>{t} <span style={{fontWeight:400,color:TEXT3}}>({n})</span></td></tr>;
+const soma=ls=>ls.reduce((t,r)=>{for(const k of ["spend","leads","mql","qualificados","agendados","vendas","cash"])t[k]+=r[k]||0;return t;},{name:"",spend:0,leads:0,mql:0,qualificados:0,agendados:0,vendas:0,cash:0});
+const tot=soma(ad);
+const ETAPAS=[["leads","Leads","lead"],["mql","MQL","MQL"],["qualificados","Qualificados","qualificado"],["agendados","Reuniões","reunião"],["vendas","Vendas","venda"]];
+const ORD=[["spend","Investido"],["custoReuniao","Custo por reunião"],["vendas","Vendas"],["leads","Leads"]];
+const chave=ORD.some(o=>o[0]===sortCol)?sortCol:"spend";
+const val=(r,k)=>k==="custoReuniao"?(r.agendados>0?r.spend/r.agendados:Infinity):(r[k]||0);
+const ordenar=ls=>[...ls].sort((a,b)=>chave==="custoReuniao"?val(a,chave)-val(b,chave):val(b,chave)-val(a,chave));
+const nome=n=>n==="—"?<span style={{color:TEXT3}}>Sem campanha (lead sem UTM)</span>:/\{\{.*\}\}/.test(n)?<>{n} <span style={{color:"#D93025",fontSize:12,fontWeight:400}}>UTM com erro no anúncio</span></>:n;
+const etapa=(r,[k,label,un],grande)=>{const n=r[k]||0;const p=r.leads>0?Math.min(100,n/r.leads*100):0;const custo=r.spend>0&&n>0?r.spend/n:null;
+return<div key={k} style={{minWidth:0}}>
+<div style={{fontSize:12,color:TEXT3}}>{label}</div>
+<div style={{fontSize:grande?22:17,fontWeight:600,color:TEXT1,fontVariantNumeric:"tabular-nums",lineHeight:1.25,marginTop:2}}>{N(n)}</div>
+<div style={{fontSize:12,color:TEXT3,marginTop:1,whiteSpace:"nowrap"}}>{custo!=null?`${R(custo)} por ${un}`:r.spend>0&&k!=="leads"&&r.leads>0?(un==="venda"?"nenhuma venda ainda":`nenhum ${un==="reunião"?"agendamento":un} ainda`):"\u00A0"}</div>
+<div style={{height:4,borderRadius:2,background:"var(--bg-hover)",marginTop:8,overflow:"hidden"}} aria-hidden="true"><div style={{height:"100%",width:`${k==="leads"?(r.leads>0?100:0):p}%`,background:"var(--gold)",borderRadius:2}}/></div>
+<div style={{fontSize:11.5,color:TEXT3,marginTop:4}}>{k==="leads"?"\u00A0":r.leads>0?`${Math.round(p)}% dos leads`:"\u00A0"}</div>
+</div>;};
+const investido=(r,grande)=><div style={{minWidth:0}}>
+<div style={{fontSize:12,color:TEXT3}}>Investido</div>
+<div style={{fontSize:grande?22:17,fontWeight:600,color:TEXT1,fontVariantNumeric:"tabular-nums",lineHeight:1.25,marginTop:2}}>{r.spend>0?R(r.spend):"—"}</div>
+<div style={{fontSize:12,color:TEXT3,marginTop:1}}>{r.cash>0?`faturou ${R(r.cash)}`:"\u00A0"}</div>
+<div style={{fontSize:11.5,marginTop:16,color:r.spend>0&&r.cash>0&&r.cash<r.spend?"#D93025":TEXT3}}>{r.spend>0&&r.cash>0?`retorno ${(r.cash/r.spend).toFixed(1).replace(".",",")}x`:"\u00A0"}</div>
+</div>;
+const grade={display:"grid",gridTemplateColumns:"repeat(6,minmax(0,1fr))",gap:"0 20px"};
+const cartao=(r,i)=>{const pode=!drillAdset;const alerta=r.spend>50&&r.leads===0;
+return<div key={r.name+i} role={pode?"button":undefined} tabIndex={pode?0:undefined} onClick={pode?()=>handleRowClick(r.name):undefined} onKeyDown={e=>{if(pode&&(e.key==="Enter"||e.key===" ")){e.preventDefault();handleRowClick(r.name);}}} className={pode?"cartao-camp":""} style={{padding:"14px 16px 12px",borderRadius:10,background:"var(--bg3)",cursor:pode?"pointer":"default"}}>
+<div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:12,marginBottom:12}}>
+<div style={{fontSize:14,fontWeight:600,color:TEXT1,minWidth:0,overflowWrap:"anywhere"}}>{nome(r.name)}</div>
+<div style={{fontSize:12,color:alerta?"#D93025":TEXT3,whiteSpace:"nowrap"}}>{alerta?"gastou e não trouxe lead":pode?`ver ${currentLevel==="campanha"?"conjuntos":"anúncios"} ›`:""}</div>
+</div>
+<div className="grade-funil" style={grade}>{investido(r)}{ETAPAS.map(e=>etapa(r,e))}</div>
+</div>;};
+const melhorReuniao=com.filter(r=>r.agendados>0).sort((a,b)=>a.spend/a.agendados-b.spend/b.agendados)[0];
 return<>
-<p style={{fontSize:13,color:TEXT2,margin:"2px 0 12px"}}>{resumo}.{canDrill&&ad.length>0?` Clique numa linha para abrir os ${currentLevel==="campanha"?"conjuntos":"anúncios"}.`:""}</p>
-<style>{`.lin-camp:hover{background:var(--row-hover)}.lin-camp:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}`}</style>
-<div style={{overflowX:"auto"}}>
-<table style={{width:"100%",borderCollapse:"collapse"}} aria-label={`Resultado por ${nivel.toLowerCase()}`}>
-<thead><tr>{COLS.map(c=>{const ativo=sortCol===c.key;return<th key={c.key} scope="col" aria-sort={ativo?(sortDir==="asc"?"ascending":"descending"):"none"} onClick={()=>toggleSort(c.key)} style={{textAlign:c.left?"left":"right",padding:"8px 12px",fontSize:12,fontWeight:ativo?600:500,color:ativo?TEXT1:TEXT3,cursor:"pointer",userSelect:"none",whiteSpace:"nowrap"}}>{c.label}{ativo?(sortDir==="asc"?" ↑":" ↓"):""}</th>})}</tr></thead>
-<tbody>
-{com.length>0&&sem.length>0&&grupo("Com investimento",com.length)}
-{com.map((r,i)=>linha(r,i))}
-{sem.length>0&&grupo("Sem investimento: orgânico ou link sem UTM",sem.length)}
-{sem.map((r,i)=>linha(r,i))}
-{ad.length>1&&linha(tot,0,true)}
-</tbody></table></div></>;})()}
+<style>{`.cartao-camp{transition:background .15s}.cartao-camp:hover{background:var(--bg-hover)}.cartao-camp:focus-visible{outline:2px solid var(--gold);outline-offset:2px}@media (max-width:900px){.grade-funil{grid-template-columns:repeat(3,minmax(0,1fr))!important;row-gap:14px!important}}`}</style>
+<div style={{padding:"4px 0 18px"}}>
+<div style={{fontSize:13,color:TEXT2,marginBottom:12}}>{com.length>0?`${com.length} ${com.length===1?nivel:plural} com investimento no período`:`Nenhum${nivel==="campanha"?"a":""} ${nivel} com investimento registrado no período`}{melhorReuniao?<> · menor custo por reunião: <b style={{fontWeight:600,color:TEXT1}}>{melhorReuniao.name}</b> ({R(melhorReuniao.spend/melhorReuniao.agendados)})</>:null}</div>
+<div className="grade-funil" style={grade}>{investido(tot,true)}{ETAPAS.map(e=>etapa(tot,e,true))}</div>
+</div>
+<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,margin:"4px 0 10px",flexWrap:"wrap"}}>
+<div style={{fontSize:13,fontWeight:600,color:TEXT1}}>Por {nivel}</div>
+<div role="radiogroup" aria-label="Ordenar por" style={{display:"inline-flex",padding:2,borderRadius:8,background:"var(--bg-hover)"}}>{ORD.map(([k,l])=>{const on=chave===k;return<button key={k} role="radio" aria-checked={on} onClick={()=>{sSortCol(k);sSortDir("desc");}} style={{border:"none",cursor:"pointer",padding:"4px 12px",borderRadius:6,fontSize:12,fontWeight:on?600:500,color:on?TEXT1:TEXT2,background:on?"var(--bg2)":"transparent",boxShadow:on?"var(--shadow-sm)":"none",fontFamily:"inherit"}}>{l}</button>})}</div>
+</div>
+<div style={{display:"flex",flexDirection:"column",gap:8}}>
+{ordenar(com).map(cartao)}
+{com.length===0&&<div style={{padding:"14px 16px",borderRadius:10,background:"var(--bg3)",fontSize:13,color:TEXT2}}>Sem gasto do Meta neste período. Assim que o gasto entrar, cada {nivel} aparece aqui com o custo de cada etapa.</div>}
+</div>
+{sem.length>0&&<details style={{marginTop:14}} open={com.length===0}>
+<summary style={{cursor:"pointer",fontSize:13,color:TEXT2,padding:"6px 0"}}>Leads sem {nivel} paga: {N(soma(sem).leads)} leads em {sem.length} {sem.length===1?"origem":"origens"}</summary>
+<div style={{display:"flex",flexDirection:"column",gap:8,marginTop:8}}>{ordenar(sem).map(cartao)}</div>
+</details>}
+</>;})()}
 {ad.length===0&&<div style={{textAlign:"center",padding:20,color:TEXT3,fontSize:12.5}}>Nenhuma campanha com dados neste período.</div>}
 </Card>
 
