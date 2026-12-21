@@ -81,7 +81,7 @@ return<div><div className="flex flex-wrap items-center gap-2" style={{marginBott
 <div ref={proxyRef} onScroll={syncFromProxy} className="kb-proxy" style={{position:"sticky",bottom:0,zIndex:40,overflowX:"auto",overflowY:"hidden",background:"var(--bg)",borderTop:`1px solid ${BORDER}`,padding:"5px 0"}}><div style={{width:kbW||"100%",height:12}}/></div>
 {showAdd&&<AddLeadModal onClose={()=>sShowAdd(false)} onAdd={onAdd} equipe={equipe} activePipelineId={activePipelineId} stages={stages} clienteId={clienteId}/>}</div>;}
 
-function AnalyticsPage({leads,config,adsTotals,stages,qualStages,agendStages}){const[tab,sTab]=useState("campanha");const[compare,sCompare]=useState(false);const gasto=adsTotals?.spend||config?.gasto_ads_mensal||0;
+function AnalyticsPage({foco,leads,config,adsTotals,stages,qualStages,agendStages}){const[tab,sTab]=useState("campanha");const[compare,sCompare]=useState(false);const gasto=adsTotals?.spend||config?.gasto_ads_mensal||0;
 const[drillCamp,sDrillCamp]=useState(null);const[drillAdset,sDrillAdset]=useState(null);
 const[sortCol,sSortCol]=useState("spend");const[sortDir,sSortDir]=useState("desc");
 const toggleSort=col=>{if(sortCol===col)sSortDir(d=>d==="desc"?"asc":"desc");else{sSortCol(col);sSortDir("desc");}};
@@ -94,6 +94,10 @@ if(drillCamp)breadcrumb.push({label:drillCamp,action:()=>{sDrillAdset(null);}});
 if(drillAdset)breadcrumb.push({label:drillAdset,action:null});
 
 const normK=s=>String(s||"—").normalize("NFKC").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu,"").replace(/[​-‍﻿]/g,"").toLowerCase().replace(/[–—−]/g,"-").replace(/\s+/g," ").trim();
+const[alvo,sAlvo]=useState(null);
+// Vindo do card do lead ("Ver no Analytics"): abre a campanha e o conjunto do lead e destaca o anúncio
+useEffect(()=>{if(!foco||!foco.camp)return;sDrillCamp(foco.camp);sDrillAdset(foco.conj||null);sAlvo(foco.anuncio?normK(foco.anuncio):null);},[foco&&foco.t]);
+useEffect(()=>{if(!alvo)return;const t=setTimeout(()=>{const el=document.querySelector(`[data-anuncio="${CSS.escape(alvo)}"]`);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("cartao-foco");setTimeout(()=>el.classList.remove("cartao-foco"),2600);}sAlvo(null);},350);return()=>clearTimeout(t);},[alvo,drillCamp,drillAdset]);
 const[criativos,sCriativos]=useState({});
 // Print de cada anúncio: o n8n pergunta ao Meta na hora (fluxo "CRM — Criativos"); anúncio novo aparece sozinho
 useEffect(()=>{const cid=config?.cliente_id;if(!cid)return;let vivo=true;fetch(`https://n8n-production-2afe.up.railway.app/webhook/crm-criativos?cid=${encodeURIComponent(cid)}`).then(r=>r.ok?r.json():null).then(d=>{if(!vivo||!d||!Array.isArray(d.criativos))return;const m={};d.criativos.forEach(c=>{m[normK(c.nome)]=c;});sCriativos(m);}).catch(()=>{});return()=>{vivo=false};},[config?.cliente_id]);
@@ -167,7 +171,7 @@ const investido=(r,grande)=><div style={{minWidth:0}}>
 </div>;
 const grade={display:"grid",gridTemplateColumns:"repeat(6,minmax(0,1fr))",gap:"0 20px"};
 const cartao=(r,i)=>{const pode=!drillAdset;const alerta=r.spend>300&&r.leads===0&&tipoDe(r)==="aplicacao";
-return<div key={r.name+i} role={pode?"button":undefined} tabIndex={pode?0:undefined} onClick={pode?()=>handleRowClick(r.name):undefined} onKeyDown={e=>{if(pode&&(e.key==="Enter"||e.key===" ")){e.preventDefault();handleRowClick(r.name);}}} className={pode?"cartao-camp":""} style={{display:"flex",flexDirection:"column",padding:16,borderRadius:12,background:"var(--bg3)",boxShadow:"var(--shadow-sm)",cursor:pode?"pointer":"default",minWidth:0}}>
+return<div key={r.name+i} role={pode?"button":undefined} tabIndex={pode?0:undefined} onClick={pode?()=>handleRowClick(r.name):undefined} onKeyDown={e=>{if(pode&&(e.key==="Enter"||e.key===" ")){e.preventDefault();handleRowClick(r.name);}}} data-anuncio={normK(r.name)} className={pode?"cartao-camp":""} style={{display:"flex",flexDirection:"column",padding:16,borderRadius:12,background:"var(--bg3)",boxShadow:"var(--shadow-sm)",cursor:pode?"pointer":"default",minWidth:0}}>
 {(()=>{const c=criativos[normK(r.name)];return c?<a href={c.img} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()} title="Abrir o criativo em tamanho grande" style={{display:"block",margin:"-4px -4px 12px",borderRadius:9,overflow:"hidden",background:"var(--bg-hover)"}}><img src={c.img} alt={`Criativo do anúncio ${r.name}`} loading="lazy" style={{display:"block",width:"100%",aspectRatio:"1 / 1",objectFit:"cover"}}/></a>:null;})()}
 <div style={{fontSize:13.5,fontWeight:600,color:TEXT1,lineHeight:1.35,overflowWrap:"anywhere",minHeight:36}}>{nome(r.name)}</div>
 <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:8,margin:"10px 0 12px"}}>
@@ -192,7 +196,7 @@ return<div key={k}>
 </div>;};
 const melhorReuniao=com.filter(r=>r.agendados>0).sort((a,b)=>a.spend/a.agendados-b.spend/b.agendados)[0];
 return<>
-<style>{`.cartao-camp{transition:background .15s}.cartao-camp:hover{background:var(--bg-hover)}.cartao-camp:focus-visible{outline:2px solid var(--gold);outline-offset:2px}@media (max-width:900px){.grade-funil{grid-template-columns:repeat(3,minmax(0,1fr))!important;row-gap:14px!important}}`}</style>
+<style>{`.cartao-camp{transition:background .15s,box-shadow .3s}.cartao-foco{box-shadow:0 0 0 3px var(--gold)!important}.cartao-camp:hover{background:var(--bg-hover)}.cartao-camp:focus-visible{outline:2px solid var(--gold);outline-offset:2px}@media (max-width:900px){.grade-funil{grid-template-columns:repeat(3,minmax(0,1fr))!important;row-gap:14px!important}}`}</style>
 <div style={{padding:"18px 20px 16px",margin:"4px 0 22px",borderRadius:12,background:"var(--bg3)",boxShadow:"var(--shadow-sm)"}} aria-label="Resultado das campanhas de aplicação">
 <div style={{fontSize:13,color:TEXT2,marginBottom:6}}>Investido no total <b style={{fontWeight:600,color:TEXT1}}>{R(soma(com).spend)}</b>{TIPOS.map(([t,l])=>{const v=soma(com.filter(r=>tipoDe(r)===t)).spend;return v>0?<span key={t}> · {l.toLowerCase()} {R(v)}</span>:null;})}</div>
 <div style={{fontSize:12,color:TEXT3,marginBottom:12}}>O funil abaixo soma só as campanhas de aplicação. {com.length>0?`${com.length} ${com.length===1?nivel:plural} com investimento`:`Nenhum${nivel==="campanha"?"a":""} ${nivel} com investimento registrado`}{melhorReuniao?<> · menor custo por reunião: <b style={{fontWeight:600,color:TEXT1}}>{melhorReuniao.name}</b> ({R(melhorReuniao.spend/melhorReuniao.agendados)})</>:null}</div>

@@ -101,7 +101,9 @@ const SHELL_CSS=`
 // ===== APP =====
 export default function App(){
 const auth=useAuth();
-const[page,sPage]=useState("dashboard");const[sel,sSel]=useState(null);const[showPipeMenu,sShowPipeMenu]=useState(true);
+const[page,sPage]=useState("dashboard");const[foco,sFoco]=useState(null);
+useEffect(()=>{const h=e=>{sFoco({...e.detail,t:Date.now()});sPage("analytics");};window.addEventListener("crmx:abrir-criativo",h);return()=>window.removeEventListener("crmx:abrir-criativo",h);},[]);
+const[sel,sSel]=useState(null);const[showPipeMenu,sShowPipeMenu]=useState(true);
 const[dialog,setDialog]=useState(null);const[toasts,setToasts]=useState([]);
 const showPrompt=(title,defaultVal)=>new Promise(r=>{setDialog({type:"prompt",title,value:defaultVal||"",onOk:v=>{setDialog(null);r(v);},onCancel:()=>{setDialog(null);r(null);}});});
 const showConfirm=(title,message,danger)=>new Promise(r=>{setDialog({type:"confirm",title,message,danger,okLabel:danger?"Excluir":"Confirmar",onOk:()=>{setDialog(null);r(true);},onCancel:()=>{setDialog(null);r(false);}});});
@@ -164,7 +166,7 @@ return<button key={n.key} className="nav-item" data-active={page===n.key} onClic
 <div key={page} className="fade-in">
 {page==="dashboard"&&(ll?<Spinner/>:<DashboardPage leads={filteredLeads} config={config} adsTotals={adsTotals} stages={STAGES} qualStages={QUAL_STAGES} agendStages={AGEND_STAGES}/>)}
 {page==="crm"&&(ll?<Spinner/>:<CRMPage clienteId={cid} leads={filteredLeads} onLeadClick={sSel} onUpdate={updateLead} equipe={equipe} onAdd={addLead} stages={STAGES} pipelines={pipeHook.pipelines} activePipelineId={pipeHook.activePipelineId} onSelectPipeline={pipeHook.selectPipeline} pipeHook={pipeHook} showPrompt={showPrompt} showConfirm={showConfirm} showToast={showToast} config={config} qualStages={QUAL_STAGES} etiquetas={etiquetasHook.tags} isClinica={isClinica} unread={unread}/>)}
-{page==="analytics"&&(ll?<Spinner/>:<AnalyticsPage leads={filteredLeads} config={config} adsTotals={adsTotals} stages={STAGES} qualStages={QUAL_STAGES} agendStages={AGEND_STAGES}/>)}
+{page==="analytics"&&(ll?<Spinner/>:<AnalyticsPage foco={foco} leads={filteredLeads} config={config} adsTotals={adsTotals} stages={STAGES} qualStages={QUAL_STAGES} agendStages={AGEND_STAGES}/>)}
 {page==="tracking"&&(el?<Spinner/>:<TrackingPage eventos={eventos}/>)}
 {page==="templates"&&<TemplatesPage templates={templates} loading={tl} addTemplate={addTemplate} removeTemplate={removeTemplate}/>}
 {page==="ajuda"&&<HelpPage isClinica={isClinica}/>}
