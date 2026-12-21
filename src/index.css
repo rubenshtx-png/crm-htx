@@ -11,12 +11,12 @@
 /* Fundo e fonte antes do React montar (evita piscar branco/preto). Tokens completos em THEME_CSS. */
 body {
   font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  background: #F4F2EE;
-  color: #1A1714;
+  background: #F3F6FC;
+  color: #1F1F1F;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 html[data-theme="dark"] body {
-  background: #0E0D0B;
-  color: #EDE8E0;
+  background: #131314;
+  color: #E3E3E3;
 }

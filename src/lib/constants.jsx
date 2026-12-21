@@ -6,14 +6,14 @@ const GOLD="var(--gold)",GOLD_LIGHT="var(--gold-light)",GOLD_DIM="var(--gold-dim
 const BG="var(--bg)",BG2="var(--bg2)",BG3="var(--bg3)",BORDER="var(--border)",BORDER2="var(--border2)";
 const TEXT1="var(--text1)",TEXT2="var(--text2)",TEXT3="var(--text3)";
 // Latão médio: legível como traço/ponto de gráfico nos dois temas (texto usa GOLD, que muda por tema)
-const GOLD_HEX="#B8914A";
+const GOLD_HEX="#2F5FE0";
 const EASE="cubic-bezier(0.16,1,0.3,1)";
 // Identidade "tinta e latão": neutros quentes + um único acento (ação e dinheiro).
 // Contraste: texto/acento >= 4.5:1 sobre bg e bg2 nos dois temas.
 const THEME_CSS=`
-:root{--font-ui:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;--font-display:'Instrument Serif',Georgia,'Times New Roman',serif;--font-mono:'Geist Mono',ui-monospace,'SFMono-Regular',monospace;--radius:12px;}
-[data-theme="light"]{--gold:#8C5E14;--gold-light:#B07A22;--gold-dim:#6E4A10;--gold-bg:rgba(140,94,20,0.07);--gold-bg2:rgba(140,94,20,0.12);--gold-border:rgba(140,94,20,0.32);--accent-rgb:140,94,20;--neutral-rgb:111,103,94;--ink-rgb:31,27,22;--bg:#F4F2EE;--bg2:#FFFFFF;--bg3:#FAF9F6;--sidebar:#FBFAF8;--border:rgba(31,27,22,0.09);--border2:rgba(31,27,22,0.17);--text1:#1A1714;--text2:#4A443D;--text3:#6F675E;--overlay:rgba(26,23,20,0.42);--row-hover:rgba(140,94,20,0.045);--btn-text:#FFFFFF;--bg-hover:#EFECE6;--glass:rgba(255,255,255,0.86);--shadow-sm:0 1px 2px rgba(20,17,14,0.05),0 1px 1px rgba(20,17,14,0.03);--shadow-md:0 12px 32px rgba(20,17,14,0.12),0 2px 6px rgba(20,17,14,0.05);}
-[data-theme="dark"]{--gold:#D9B26A;--gold-light:#E8CB8F;--gold-dim:#B8914A;--gold-bg:rgba(217,178,106,0.08);--gold-bg2:rgba(217,178,106,0.15);--gold-border:rgba(217,178,106,0.30);--accent-rgb:217,178,106;--neutral-rgb:189,181,169;--ink-rgb:237,230,218;--bg:#0E0D0B;--bg2:#171512;--bg3:#12110F;--sidebar:#12110F;--border:rgba(237,230,218,0.08);--border2:rgba(237,230,218,0.16);--text1:#EDE8E0;--text2:#BDB5A9;--text3:#8F877C;--overlay:rgba(8,7,6,0.78);--row-hover:rgba(217,178,106,0.05);--btn-text:#14120F;--bg-hover:#221F1A;--glass:rgba(23,21,18,0.78);--shadow-sm:0 1px 2px rgba(0,0,0,0.45);--shadow-md:0 16px 40px rgba(0,0,0,0.55),0 2px 6px rgba(0,0,0,0.3);}
+:root{--font-ui:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;--font-display:'Geist',system-ui,-apple-system,sans-serif;--font-mono:'Geist Mono',ui-monospace,'SFMono-Regular',monospace;--radius:16px;}
+[data-theme="light"]{--gold:#2F5FE0;--gold-light:#4C78F0;--gold-dim:#244BB8;--gold-bg:rgba(47,95,224,0.07);--gold-bg2:rgba(47,95,224,0.12);--gold-border:rgba(47,95,224,0.30);--accent-rgb:47,95,224;--neutral-rgb:95,99,104;--ink-rgb:31,31,31;--bg:#F3F6FC;--bg2:#FFFFFF;--bg3:#F8FAFD;--sidebar:#F3F6FC;--border:rgba(31,31,31,0.07);--border2:rgba(31,31,31,0.14);--text1:#1F1F1F;--text2:#444746;--text3:#5F6368;--overlay:rgba(31,31,31,0.36);--row-hover:rgba(47,95,224,0.045);--btn-text:#FFFFFF;--bg-hover:#E9EEF6;--glass:rgba(255,255,255,0.88);--shadow-sm:0 1px 2px rgba(60,64,67,0.08),0 1px 3px rgba(60,64,67,0.06);--shadow-md:0 8px 28px rgba(60,64,67,0.14),0 2px 6px rgba(60,64,67,0.06);}
+[data-theme="dark"]{--gold:#A8C7FA;--gold-light:#C2D7FB;--gold-dim:#7FA8F0;--gold-bg:rgba(168,199,250,0.08);--gold-bg2:rgba(168,199,250,0.15);--gold-border:rgba(168,199,250,0.30);--accent-rgb:168,199,250;--neutral-rgb:196,199,197;--ink-rgb:227,227,227;--bg:#131314;--bg2:#1E1F20;--bg3:#191A1B;--sidebar:#131314;--border:rgba(227,227,227,0.08);--border2:rgba(227,227,227,0.16);--text1:#E3E3E3;--text2:#C4C7C5;--text3:#9AA0A6;--overlay:rgba(0,0,0,0.7);--row-hover:rgba(168,199,250,0.05);--btn-text:#0B1B3F;--bg-hover:#282A2C;--glass:rgba(30,31,32,0.85);--shadow-sm:0 1px 2px rgba(0,0,0,0.4);--shadow-md:0 16px 40px rgba(0,0,0,0.5),0 2px 6px rgba(0,0,0,0.3);}
 html.theme-snap *,html.theme-snap *::before,html.theme-snap *::after{transition:none!important;}
 ::view-transition-old(root){animation:vtOut 360ms cubic-bezier(0.4,0,0.2,1) both;}
 ::view-transition-new(root){animation:vtIn 360ms cubic-bezier(0.4,0,0.2,1) both;}
@@ -22,7 +22,7 @@ html.theme-snap *,html.theme-snap *::before,html.theme-snap *::after{transition:
 `;
 const ThemeCtx=createContext("light");
 function useThemeMode(){return useContext(ThemeCtx);}
-const TEAM_COLORS=["#B8914A","#60A5FA","#34D399","#F472B6","#A78BFA","#FB923C","#22D3EE","#F87171","#84CC16","#E879F9"];
+const TEAM_COLORS=["#2F5FE0","#60A5FA","#34D399","#F472B6","#A78BFA","#FB923C","#22D3EE","#F87171","#84CC16","#E879F9"];
 
 const BANT_ITEMS=[
   {key:"budget",label:"Budget",desc:"Tem condição de investir?"},
