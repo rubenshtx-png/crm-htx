@@ -132,13 +132,16 @@ return<div style={{display:"flex",flexDirection:"column",gap:14}}>
 // Leitura por campanha no formato funil (referências: Meta Ads Manager, Triple Whale, Northbeam e o roteiro "Ads" da skill dashboard-design):
 // cada campanha é um cartão; da esquerda para a direita: investido → leads → MQL → qualificados → reuniões → vendas,
 // cada etapa com a quantidade, o custo por unidade e a barra da % dos leads que chegou até ali.
-const R=v=>v==null||!isFinite(v)?"—":"R$ "+Math.round(v).toLocaleString("pt-BR");
+const R=v=>v==null||!isFinite(v)?"—":v<10?"R$ "+v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}):"R$ "+Math.round(v).toLocaleString("pt-BR");
 const N=v=>Math.round(v||0).toLocaleString("pt-BR");
 const nivel={campanha:"campanha",conjunto:"conjunto",criativo:"anúncio"}[currentLevel];
 const plural={campanha:"campanhas",conjunto:"conjuntos",criativo:"anúncios"}[currentLevel];
 const com=ad.filter(r=>r.spend>0),sem=ad.filter(r=>!(r.spend>0));
+// Tipo da campanha (regra da casa, metodo-analise.md: audiência nunca é julgada por lead/MQL nem entra no custo da aplicação)
+const TIPOS=[["aplicacao","Aplicação"],["workshop","Workshop e evento"],["audiencia","Audiência e remarketing"]];
+const tipoDe=r=>{const n=String(r.name||"");if(/\[ws\]|\bws\b|workshop|imers|evento|webin|aul[aã]o/i.test(n))return"workshop";if(!(r.leads>0)&&/audi[eê]ncia|\btopo\b|visita|perfil|engaj|alcance|seguidor|reconhecimento|rmkt|remarketing|\bmeio\b/i.test(n))return"audiencia";return"aplicacao";};
 const soma=ls=>ls.reduce((t,r)=>{for(const k of ["spend","leads","mql","qualificados","agendados","vendas","cash"])t[k]+=r[k]||0;return t;},{name:"",spend:0,leads:0,mql:0,qualificados:0,agendados:0,vendas:0,cash:0});
-const tot=soma(ad);
+const tot=soma(ad.filter(r=>tipoDe(r)==="aplicacao"));
 const ETAPAS=[["leads","Leads","lead"],["mql","MQL","MQL"],["qualificados","Qualificados","qualificado"],["agendados","Reuniões","reunião"],["vendas","Vendas","venda"]];
 const ORD=[["spend","Investido"],["custoReuniao","Custo por reunião"],["vendas","Vendas"],["leads","Leads"]];
 const chave=ORD.some(o=>o[0]===sortCol)?sortCol:"spend";
@@ -160,14 +163,18 @@ const investido=(r,grande)=><div style={{minWidth:0}}>
 <div style={{fontSize:11.5,marginTop:16,color:r.spend>0&&r.cash>0&&r.cash<r.spend?"#D93025":TEXT3}}>{r.spend>0&&r.cash>0?`retorno ${(r.cash/r.spend).toFixed(1).replace(".",",")}x`:"\u00A0"}</div>
 </div>;
 const grade={display:"grid",gridTemplateColumns:"repeat(6,minmax(0,1fr))",gap:"0 20px"};
-const cartao=(r,i)=>{const pode=!drillAdset;const alerta=r.spend>300&&r.leads===0&&!/audi[eê]ncia|rmkt|remarketing|\bmeio\b|\btopo\b|alcance|engajamento/i.test(r.name);
+const cartao=(r,i)=>{const pode=!drillAdset;const alerta=r.spend>300&&r.leads===0&&tipoDe(r)==="aplicacao";
 return<div key={r.name+i} role={pode?"button":undefined} tabIndex={pode?0:undefined} onClick={pode?()=>handleRowClick(r.name):undefined} onKeyDown={e=>{if(pode&&(e.key==="Enter"||e.key===" ")){e.preventDefault();handleRowClick(r.name);}}} className={pode?"cartao-camp":""} style={{display:"flex",flexDirection:"column",padding:16,borderRadius:12,background:"var(--bg3)",boxShadow:"var(--shadow-sm)",cursor:pode?"pointer":"default",minWidth:0}}>
 <div style={{fontSize:13.5,fontWeight:600,color:TEXT1,lineHeight:1.35,overflowWrap:"anywhere",minHeight:36}}>{nome(r.name)}</div>
 <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:8,margin:"10px 0 12px"}}>
 <div><div style={{fontSize:12,color:TEXT3}}>Investido</div><div style={{fontSize:22,fontWeight:600,color:TEXT1,fontVariantNumeric:"tabular-nums"}}>{r.spend>0?R(r.spend):"—"}</div></div>
 <div style={{textAlign:"right",fontSize:12,color:TEXT3}}>{r.cash>0?<>faturou {R(r.cash)}<div style={{color:r.cash<r.spend?"#D93025":TEXT3}}>retorno {(r.cash/r.spend).toFixed(1).replace(".",",")}x</div></>:alerta?<span style={{color:"#D93025"}}>gastou e não trouxe lead</span>:null}</div>
 </div>
-<div style={{display:"flex",flexDirection:"column",gap:9,borderTop:"1px solid var(--border)",paddingTop:12}}>
+{tipoDe(r)!=="aplicacao"&&(()=>{const t=tipoDe(r);const ctr=r.impressions>0?r.clicks/r.impressions*100:null;
+const L=t==="workshop"?[["Inscrições no Meta",N(r.leads_meta),r.leads_meta>0?`${R(r.spend/r.leads_meta)} / inscrição`:"—"],["Leads no CRM",N(r.leads),r.leads>0?`${R(r.spend/r.leads)} / lead`:"—"],["Cliques",N(r.clicks),r.clicks>0?`${R(r.spend/r.clicks)} / clique`:"—"],["Taxa de clique",ctr!=null?ctr.toFixed(2).replace(".",",")+"%":"—",""]]
+:[["Impressões",N(r.impressions),r.impressions>0?`${R(r.spend/r.impressions*1000)} / mil`:"—"],["Cliques",N(r.clicks),r.clicks>0?`${R(r.spend/r.clicks)} / clique`:"—"],["Taxa de clique",ctr!=null?ctr.toFixed(2).replace(".",",")+"%":"—",""],["Leads no CRM",N(r.leads),r.leads>0?`${R(r.spend/r.leads)} / lead`:"—"]];
+return<div style={{display:"flex",flexDirection:"column",gap:10,borderTop:"1px solid var(--border)",paddingTop:12}}>{L.map(([l,v,c])=><div key={l} style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:8,fontSize:13}}><span style={{color:TEXT2}}>{l} <b style={{color:TEXT1,fontWeight:600,fontVariantNumeric:"tabular-nums"}}>{v}</b></span><span style={{color:c&&c!=="—"?TEXT1:TEXT3,fontSize:12.5,fontVariantNumeric:"tabular-nums",whiteSpace:"nowrap"}}>{c}</span></div>)}</div>;})()}
+{tipoDe(r)==="aplicacao"&&<div style={{display:"flex",flexDirection:"column",gap:9,borderTop:"1px solid var(--border)",paddingTop:12}}>
 {ETAPAS.map(([k,label,un])=>{const n=r[k]||0;const pc=r.leads>0?Math.min(100,n/r.leads*100):0;const custo=r.spend>0&&n>0?r.spend/n:null;
 return<div key={k}>
 <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:8,fontSize:13}}>
@@ -176,22 +183,27 @@ return<div key={k}>
 </div>
 <div style={{height:4,borderRadius:2,background:"var(--bg-hover)",marginTop:5,overflow:"hidden"}} aria-hidden="true"><div style={{height:"100%",width:`${k==="leads"?(r.leads>0?100:0):pc}%`,background:"var(--gold)",borderRadius:2}}/></div>
 </div>;})}
-</div>
+</div>}
 {pode&&<div style={{marginTop:"auto",paddingTop:12,fontSize:12,color:"var(--gold)"}}>Ver {currentLevel==="campanha"?"conjuntos":"anúncios"} ›</div>}
 </div>;};
 const melhorReuniao=com.filter(r=>r.agendados>0).sort((a,b)=>a.spend/a.agendados-b.spend/b.agendados)[0];
 return<>
 <style>{`.cartao-camp{transition:background .15s}.cartao-camp:hover{background:var(--bg-hover)}.cartao-camp:focus-visible{outline:2px solid var(--gold);outline-offset:2px}@media (max-width:900px){.grade-funil{grid-template-columns:repeat(3,minmax(0,1fr))!important;row-gap:14px!important}}`}</style>
-<div style={{padding:"4px 0 18px"}}>
-<div style={{fontSize:13,color:TEXT2,marginBottom:12}}>{com.length>0?`${com.length} ${com.length===1?nivel:plural} com investimento no período`:`Nenhum${nivel==="campanha"?"a":""} ${nivel} com investimento registrado no período`}{melhorReuniao?<> · menor custo por reunião: <b style={{fontWeight:600,color:TEXT1}}>{melhorReuniao.name}</b> ({R(melhorReuniao.spend/melhorReuniao.agendados)})</>:null}</div>
-<div className="grade-funil" style={grade}>{investido(tot,true)}{ETAPAS.map(e=>etapa(tot,e,true))}</div>
+<div style={{padding:"18px 20px 16px",margin:"4px 0 22px",borderRadius:12,background:"var(--bg3)",boxShadow:"var(--shadow-sm)"}} aria-label="Resultado das campanhas de aplicação">
+<div style={{fontSize:13,color:TEXT2,marginBottom:6}}>Investido no total <b style={{fontWeight:600,color:TEXT1}}>{R(soma(com).spend)}</b>{TIPOS.map(([t,l])=>{const v=soma(com.filter(r=>tipoDe(r)===t)).spend;return v>0?<span key={t}> · {l.toLowerCase()} {R(v)}</span>:null;})}</div>
+<div style={{fontSize:12,color:TEXT3,marginBottom:12}}>O funil abaixo soma só as campanhas de aplicação. {com.length>0?`${com.length} ${com.length===1?nivel:plural} com investimento`:`Nenhum${nivel==="campanha"?"a":""} ${nivel} com investimento registrado`}{melhorReuniao?<> · menor custo por reunião: <b style={{fontWeight:600,color:TEXT1}}>{melhorReuniao.name}</b> ({R(melhorReuniao.spend/melhorReuniao.agendados)})</>:null}</div>
+<div className="grade-funil" style={{...grade,borderTop:"1px solid var(--border)",paddingTop:14}}>{investido(tot,true)}{ETAPAS.map(e=>etapa(tot,e,true))}</div>
 </div>
 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,margin:"4px 0 10px",flexWrap:"wrap"}}>
 <div style={{fontSize:13,fontWeight:600,color:TEXT1}}>Por {nivel}</div>
 <div role="radiogroup" aria-label="Ordenar por" style={{display:"inline-flex",padding:2,borderRadius:8,background:"var(--bg-hover)"}}>{ORD.map(([k,l])=>{const on=chave===k;return<button key={k} role="radio" aria-checked={on} onClick={()=>{sSortCol(k);sSortDir("desc");}} style={{border:"none",cursor:"pointer",padding:"4px 12px",borderRadius:6,fontSize:12,fontWeight:on?600:500,color:on?TEXT1:TEXT2,background:on?"var(--bg2)":"transparent",boxShadow:on?"var(--shadow-sm)":"none",fontFamily:"inherit"}}>{l}</button>})}</div>
 </div>
-<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:12}}>
-{ordenar(com).map(cartao)}
+{TIPOS.map(([t,l])=>{const ls=ordenar(com.filter(r=>tipoDe(r)===t));if(!ls.length)return null;const g=soma(ls);
+return<section key={t} style={{marginBottom:20}} aria-label={l}>
+<div style={{display:"flex",alignItems:"baseline",gap:8,margin:"6px 0 10px"}}><h3 style={{fontSize:14,fontWeight:600,color:TEXT1,margin:0}}>{l}</h3><span style={{fontSize:12.5,color:TEXT3}}>{ls.length} {ls.length===1?nivel:plural} · {R(g.spend)}</span></div>
+<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:12}}>{ls.map(cartao)}</div>
+</section>;})}
+<div>
 {com.length===0&&<div style={{padding:"14px 16px",borderRadius:10,background:"var(--bg3)",fontSize:13,color:TEXT2}}>Sem gasto do Meta neste período. Assim que o gasto entrar, cada {nivel} aparece aqui com o custo de cada etapa.</div>}
 </div>
 {sem.length>0&&<details style={{marginTop:14}} open={com.length===0}>
