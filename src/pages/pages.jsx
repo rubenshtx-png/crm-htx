@@ -160,13 +160,24 @@ const investido=(r,grande)=><div style={{minWidth:0}}>
 <div style={{fontSize:11.5,marginTop:16,color:r.spend>0&&r.cash>0&&r.cash<r.spend?"#D93025":TEXT3}}>{r.spend>0&&r.cash>0?`retorno ${(r.cash/r.spend).toFixed(1).replace(".",",")}x`:"\u00A0"}</div>
 </div>;
 const grade={display:"grid",gridTemplateColumns:"repeat(6,minmax(0,1fr))",gap:"0 20px"};
-const cartao=(r,i)=>{const pode=!drillAdset;const alerta=r.spend>50&&r.leads===0;
-return<div key={r.name+i} role={pode?"button":undefined} tabIndex={pode?0:undefined} onClick={pode?()=>handleRowClick(r.name):undefined} onKeyDown={e=>{if(pode&&(e.key==="Enter"||e.key===" ")){e.preventDefault();handleRowClick(r.name);}}} className={pode?"cartao-camp":""} style={{padding:"14px 16px 12px",borderRadius:10,background:"var(--bg3)",cursor:pode?"pointer":"default"}}>
-<div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:12,marginBottom:12}}>
-<div style={{fontSize:14,fontWeight:600,color:TEXT1,minWidth:0,overflowWrap:"anywhere"}}>{nome(r.name)}</div>
-<div style={{fontSize:12,color:alerta?"#D93025":TEXT3,whiteSpace:"nowrap"}}>{alerta?"gastou e não trouxe lead":pode?`ver ${currentLevel==="campanha"?"conjuntos":"anúncios"} ›`:""}</div>
+const cartao=(r,i)=>{const pode=!drillAdset;const alerta=r.spend>300&&r.leads===0&&!/audi[eê]ncia|rmkt|remarketing|\bmeio\b|\btopo\b|alcance|engajamento/i.test(r.name);
+return<div key={r.name+i} role={pode?"button":undefined} tabIndex={pode?0:undefined} onClick={pode?()=>handleRowClick(r.name):undefined} onKeyDown={e=>{if(pode&&(e.key==="Enter"||e.key===" ")){e.preventDefault();handleRowClick(r.name);}}} className={pode?"cartao-camp":""} style={{display:"flex",flexDirection:"column",padding:16,borderRadius:12,background:"var(--bg3)",boxShadow:"var(--shadow-sm)",cursor:pode?"pointer":"default",minWidth:0}}>
+<div style={{fontSize:13.5,fontWeight:600,color:TEXT1,lineHeight:1.35,overflowWrap:"anywhere",minHeight:36}}>{nome(r.name)}</div>
+<div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:8,margin:"10px 0 12px"}}>
+<div><div style={{fontSize:12,color:TEXT3}}>Investido</div><div style={{fontSize:22,fontWeight:600,color:TEXT1,fontVariantNumeric:"tabular-nums"}}>{r.spend>0?R(r.spend):"—"}</div></div>
+<div style={{textAlign:"right",fontSize:12,color:TEXT3}}>{r.cash>0?<>faturou {R(r.cash)}<div style={{color:r.cash<r.spend?"#D93025":TEXT3}}>retorno {(r.cash/r.spend).toFixed(1).replace(".",",")}x</div></>:alerta?<span style={{color:"#D93025"}}>gastou e não trouxe lead</span>:null}</div>
 </div>
-<div className="grade-funil" style={grade}>{investido(r)}{ETAPAS.map(e=>etapa(r,e))}</div>
+<div style={{display:"flex",flexDirection:"column",gap:9,borderTop:"1px solid var(--border)",paddingTop:12}}>
+{ETAPAS.map(([k,label,un])=>{const n=r[k]||0;const pc=r.leads>0?Math.min(100,n/r.leads*100):0;const custo=r.spend>0&&n>0?r.spend/n:null;
+return<div key={k}>
+<div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:8,fontSize:13}}>
+<span style={{color:TEXT2}}>{label} <b style={{color:TEXT1,fontWeight:600,fontVariantNumeric:"tabular-nums"}}>{N(n)}</b>{k!=="leads"&&r.leads>0?<span style={{color:TEXT3,fontSize:12}}> · {Math.round(pc)}%</span>:null}</span>
+<span style={{color:custo!=null?TEXT1:TEXT3,fontSize:12.5,fontVariantNumeric:"tabular-nums",whiteSpace:"nowrap"}}>{custo!=null?`${R(custo)} / ${un}`:"—"}</span>
+</div>
+<div style={{height:4,borderRadius:2,background:"var(--bg-hover)",marginTop:5,overflow:"hidden"}} aria-hidden="true"><div style={{height:"100%",width:`${k==="leads"?(r.leads>0?100:0):pc}%`,background:"var(--gold)",borderRadius:2}}/></div>
+</div>;})}
+</div>
+{pode&&<div style={{marginTop:"auto",paddingTop:12,fontSize:12,color:"var(--gold)"}}>Ver {currentLevel==="campanha"?"conjuntos":"anúncios"} ›</div>}
 </div>;};
 const melhorReuniao=com.filter(r=>r.agendados>0).sort((a,b)=>a.spend/a.agendados-b.spend/b.agendados)[0];
 return<>
@@ -179,13 +190,13 @@ return<>
 <div style={{fontSize:13,fontWeight:600,color:TEXT1}}>Por {nivel}</div>
 <div role="radiogroup" aria-label="Ordenar por" style={{display:"inline-flex",padding:2,borderRadius:8,background:"var(--bg-hover)"}}>{ORD.map(([k,l])=>{const on=chave===k;return<button key={k} role="radio" aria-checked={on} onClick={()=>{sSortCol(k);sSortDir("desc");}} style={{border:"none",cursor:"pointer",padding:"4px 12px",borderRadius:6,fontSize:12,fontWeight:on?600:500,color:on?TEXT1:TEXT2,background:on?"var(--bg2)":"transparent",boxShadow:on?"var(--shadow-sm)":"none",fontFamily:"inherit"}}>{l}</button>})}</div>
 </div>
-<div style={{display:"flex",flexDirection:"column",gap:8}}>
+<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:12}}>
 {ordenar(com).map(cartao)}
 {com.length===0&&<div style={{padding:"14px 16px",borderRadius:10,background:"var(--bg3)",fontSize:13,color:TEXT2}}>Sem gasto do Meta neste período. Assim que o gasto entrar, cada {nivel} aparece aqui com o custo de cada etapa.</div>}
 </div>
 {sem.length>0&&<details style={{marginTop:14}} open={com.length===0}>
 <summary style={{cursor:"pointer",fontSize:13,color:TEXT2,padding:"6px 0"}}>Leads sem {nivel} paga: {N(soma(sem).leads)} leads em {sem.length} {sem.length===1?"origem":"origens"}</summary>
-<div style={{display:"flex",flexDirection:"column",gap:8,marginTop:8}}>{ordenar(sem).map(cartao)}</div>
+<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:12,marginTop:8}}>{ordenar(sem).map(cartao)}</div>
 </details>}
 </>;})()}
 {ad.length===0&&<div style={{textAlign:"center",padding:20,color:TEXT3,fontSize:12.5}}>Nenhuma campanha com dados neste período.</div>}
