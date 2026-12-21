@@ -10,13 +10,13 @@
 
 /* Fundo e fonte antes do React montar (evita piscar branco/preto). Tokens completos em THEME_CSS. */
 body {
-  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  background: #F3F6FC;
-  color: #1F1F1F;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: #F2F2F7;
+  color: #1D1D1F;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 html[data-theme="dark"] body {
-  background: #131314;
-  color: #E3E3E3;
+  background: #161618;
+  color: #F5F5F7;
 }

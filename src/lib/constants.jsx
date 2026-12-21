@@ -6,14 +6,14 @@ const GOLD="var(--gold)",GOLD_LIGHT="var(--gold-light)",GOLD_DIM="var(--gold-dim
 const BG="var(--bg)",BG2="var(--bg2)",BG3="var(--bg3)",BORDER="var(--border)",BORDER2="var(--border2)";
 const TEXT1="var(--text1)",TEXT2="var(--text2)",TEXT3="var(--text3)";
 // Latão médio: legível como traço/ponto de gráfico nos dois temas (texto usa GOLD, que muda por tema)
-const GOLD_HEX="#2F5FE0";
+const GOLD_HEX="#007AFF";
 const EASE="cubic-bezier(0.16,1,0.3,1)";
 // Identidade "tinta e latão": neutros quentes + um único acento (ação e dinheiro).
 // Contraste: texto/acento >= 4.5:1 sobre bg e bg2 nos dois temas.
 const THEME_CSS=`
-:root{--font-ui:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;--font-display:'Geist',system-ui,-apple-system,sans-serif;--font-mono:'Geist Mono',ui-monospace,'SFMono-Regular',monospace;--radius:16px;}
-[data-theme="light"]{--gold:#2F5FE0;--gold-light:#4C78F0;--gold-dim:#244BB8;--gold-bg:rgba(47,95,224,0.07);--gold-bg2:rgba(47,95,224,0.12);--gold-border:rgba(47,95,224,0.30);--accent-rgb:47,95,224;--neutral-rgb:95,99,104;--ink-rgb:31,31,31;--bg:#F3F6FC;--bg2:#FFFFFF;--bg3:#F8FAFD;--sidebar:#F3F6FC;--border:rgba(31,31,31,0.07);--border2:rgba(31,31,31,0.14);--text1:#1F1F1F;--text2:#444746;--text3:#5F6368;--overlay:rgba(31,31,31,0.36);--row-hover:rgba(47,95,224,0.045);--btn-text:#FFFFFF;--bg-hover:#E9EEF6;--glass:rgba(255,255,255,0.88);--shadow-sm:0 1px 2px rgba(60,64,67,0.08),0 1px 3px rgba(60,64,67,0.06);--shadow-md:0 8px 28px rgba(60,64,67,0.14),0 2px 6px rgba(60,64,67,0.06);}
-[data-theme="dark"]{--gold:#A8C7FA;--gold-light:#C2D7FB;--gold-dim:#7FA8F0;--gold-bg:rgba(168,199,250,0.08);--gold-bg2:rgba(168,199,250,0.15);--gold-border:rgba(168,199,250,0.30);--accent-rgb:168,199,250;--neutral-rgb:196,199,197;--ink-rgb:227,227,227;--bg:#131314;--bg2:#1E1F20;--bg3:#191A1B;--sidebar:#131314;--border:rgba(227,227,227,0.08);--border2:rgba(227,227,227,0.16);--text1:#E3E3E3;--text2:#C4C7C5;--text3:#9AA0A6;--overlay:rgba(0,0,0,0.7);--row-hover:rgba(168,199,250,0.05);--btn-text:#0B1B3F;--bg-hover:#282A2C;--glass:rgba(30,31,32,0.85);--shadow-sm:0 1px 2px rgba(0,0,0,0.4);--shadow-md:0 16px 40px rgba(0,0,0,0.5),0 2px 6px rgba(0,0,0,0.3);}
+:root{--font-ui:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;--font-display:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;--font-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;--radius:10px;}
+[data-theme="light"]{--gold:#0062CE;--gold-light:#0071EC;--gold-dim:#0055B3;--gold-bg:rgba(0,122,255,0.08);--gold-bg2:rgba(0,122,255,0.14);--gold-border:rgba(0,122,255,0.32);--accent-rgb:0,122,255;--neutral-rgb:110,110,115;--ink-rgb:29,29,31;--bg:#F2F2F7;--bg2:#FFFFFF;--bg3:#F9F9FB;--sidebar:#ECECF0;--border:rgba(60,60,67,0.12);--border2:rgba(60,60,67,0.29);--text1:#1D1D1F;--text2:#3C3C43;--text3:#6E6E73;--overlay:rgba(0,0,0,0.32);--row-hover:rgba(0,0,0,0.035);--btn-text:#FFFFFF;--bg-hover:rgba(120,120,128,0.12);--glass:rgba(246,246,248,0.82);--shadow-sm:0 0 0 0.5px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.05);--shadow-md:0 0 0 0.5px rgba(0,0,0,0.08),0 10px 30px rgba(0,0,0,0.12);}
+[data-theme="dark"]{--gold:#0A84FF;--gold-light:#409CFF;--gold-dim:#0071EC;--gold-bg:rgba(10,132,255,0.12);--gold-bg2:rgba(10,132,255,0.2);--gold-border:rgba(10,132,255,0.4);--accent-rgb:10,132,255;--neutral-rgb:152,152,157;--ink-rgb:245,245,247;--bg:#161618;--bg2:#1C1C1E;--bg3:#232325;--sidebar:#1C1C1E;--border:rgba(235,235,245,0.1);--border2:rgba(235,235,245,0.22);--text1:#F5F5F7;--text2:#D1D1D6;--text3:#98989D;--overlay:rgba(0,0,0,0.6);--row-hover:rgba(255,255,255,0.04);--btn-text:#FFFFFF;--bg-hover:rgba(120,120,128,0.24);--glass:rgba(30,30,32,0.82);--shadow-sm:0 0 0 0.5px rgba(255,255,255,0.08);--shadow-md:0 0 0 0.5px rgba(255,255,255,0.1),0 16px 40px rgba(0,0,0,0.5);}
 html.theme-snap *,html.theme-snap *::before,html.theme-snap *::after{transition:none!important;}
 ::view-transition-old(root){animation:vtOut 360ms cubic-bezier(0.4,0,0.2,1) both;}
 ::view-transition-new(root){animation:vtIn 360ms cubic-bezier(0.4,0,0.2,1) both;}
@@ -22,7 +22,7 @@ html.theme-snap *,html.theme-snap *::before,html.theme-snap *::after{transition:
 `;
 const ThemeCtx=createContext("light");
 function useThemeMode(){return useContext(ThemeCtx);}
-const TEAM_COLORS=["#2F5FE0","#60A5FA","#34D399","#F472B6","#A78BFA","#FB923C","#22D3EE","#F87171","#84CC16","#E879F9"];
+const TEAM_COLORS=["#007AFF","#60A5FA","#34D399","#F472B6","#A78BFA","#FB923C","#22D3EE","#F87171","#84CC16","#E879F9"];
 
 const BANT_ITEMS=[
   {key:"budget",label:"Budget",desc:"Tem condição de investir?"},
