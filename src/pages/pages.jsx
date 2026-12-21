@@ -94,6 +94,9 @@ if(drillCamp)breadcrumb.push({label:drillCamp,action:()=>{sDrillAdset(null);}});
 if(drillAdset)breadcrumb.push({label:drillAdset,action:null});
 
 const normK=s=>String(s||"—").normalize("NFKC").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu,"").replace(/[​-‍﻿]/g,"").toLowerCase().replace(/[–—−]/g,"-").replace(/\s+/g," ").trim();
+const[criativos,sCriativos]=useState({});
+// Print de cada anúncio: o n8n pergunta ao Meta na hora (fluxo "CRM — Criativos"); anúncio novo aparece sozinho
+useEffect(()=>{const cid=config?.cliente_id;if(!cid)return;let vivo=true;fetch(`https://n8n-production-2afe.up.railway.app/webhook/crm-criativos?cid=${encodeURIComponent(cid)}`).then(r=>r.ok?r.json():null).then(d=>{if(!vivo||!d||!Array.isArray(d.criativos))return;const m={};d.criativos.forEach(c=>{m[normK(c.nome)]=c;});sCriativos(m);}).catch(()=>{});return()=>{vivo=false};},[config?.cliente_id]);
 function aggDrill(adsData,leadsData){const m={};const mqlT=config?.mql_threshold||0;
 const utmField=!drillCamp?"utm_campaign":!drillAdset?"utm_term":"utm_content";
 const mk=(k,name)=>{if(!m[k])m[k]={name:name||"—",leads:0,mql:0,sql:0,qualificados:0,agendados:0,vendas:0,receita:0,cash:0,spend:0,impressions:0,clicks:0,leads_meta:0};return m[k];};
@@ -165,6 +168,7 @@ const investido=(r,grande)=><div style={{minWidth:0}}>
 const grade={display:"grid",gridTemplateColumns:"repeat(6,minmax(0,1fr))",gap:"0 20px"};
 const cartao=(r,i)=>{const pode=!drillAdset;const alerta=r.spend>300&&r.leads===0&&tipoDe(r)==="aplicacao";
 return<div key={r.name+i} role={pode?"button":undefined} tabIndex={pode?0:undefined} onClick={pode?()=>handleRowClick(r.name):undefined} onKeyDown={e=>{if(pode&&(e.key==="Enter"||e.key===" ")){e.preventDefault();handleRowClick(r.name);}}} className={pode?"cartao-camp":""} style={{display:"flex",flexDirection:"column",padding:16,borderRadius:12,background:"var(--bg3)",boxShadow:"var(--shadow-sm)",cursor:pode?"pointer":"default",minWidth:0}}>
+{(()=>{const c=criativos[normK(r.name)];return c?<a href={c.img} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()} title="Abrir o criativo em tamanho grande" style={{display:"block",margin:"-4px -4px 12px",borderRadius:9,overflow:"hidden",background:"var(--bg-hover)"}}><img src={c.img} alt={`Criativo do anúncio ${r.name}`} loading="lazy" style={{display:"block",width:"100%",aspectRatio:"1 / 1",objectFit:"cover"}}/></a>:null;})()}
 <div style={{fontSize:13.5,fontWeight:600,color:TEXT1,lineHeight:1.35,overflowWrap:"anywhere",minHeight:36}}>{nome(r.name)}</div>
 <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:8,margin:"10px 0 12px"}}>
 <div><div style={{fontSize:12,color:TEXT3}}>Investido</div><div style={{fontSize:22,fontWeight:600,color:TEXT1,fontVariantNumeric:"tabular-nums"}}>{r.spend>0?R(r.spend):"—"}</div></div>
